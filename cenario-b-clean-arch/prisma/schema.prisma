@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerType {
+  REGULAR
+  VIP
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model Customer {
+  id      String       @id @default(cuid())
+  name    String
+  email   String
+  active  Boolean      @default(true)
+  type    CustomerType @default(REGULAR)
+  zipCode String
+  orders  Order[]
+}
+
+model Product {
+  id         String      @id @default(cuid())
+  name       String
+  price      Float
+  stock      Int
+  category   String
+  orderItems OrderItem[]
+}
+
+model Coupon {
+  id            String     @id @default(cuid())
+  code          String     @unique
+  type          CouponType
+  discount      Float
+  expiresAt     DateTime
+  active        Boolean    @default(true)
+  minOrderValue Float      @default(0)
+  vipOnly       Boolean    @default(false)
+  category      String?
+  orders        Order[]
+}
+
+model Order {
+  id                   String      @id @default(cuid())
+  customerId           String
+  couponId             String?
+  total                Float
+  shippingCost         Float       @default(0)
+  status               OrderStatus @default(PENDING)
+  paymentTransactionId String?
+  refundTransactionId  String?
+  cancelledAt          DateTime?
+  customer             Customer    @relation(fields: [customerId], references: [id])
+  coupon               Coupon?     @relation(fields: [couponId], references: [id])
+  items                OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+}
